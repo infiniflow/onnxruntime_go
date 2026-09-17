@@ -335,6 +335,23 @@ OrtStatus *GetValueCount(OrtValue *v, size_t *out);
 OrtStatus *CreateOrtValue(OrtValue **in, size_t num_values,
   enum ONNXType value_type, OrtValue **out);
 
+// --- Shared-initializer support (custom) -----------------------------------
+
+// Wraps ort_api->AddInitializer. The given value must wrap a user-owned weight
+// buffer (see SessionGetInitializer) that outlives the session it is added to.
+OrtStatus *AddInitializer(OrtSessionOptions *o, char *name, OrtValue *value);
+
+// Wraps ort_api->SessionGetInitializerCount.
+OrtStatus *SessionGetInitializerCount(OrtSession *s, size_t *out);
+
+// Wraps ort_api->SessionGetInitializerName, using the default allocator. The
+// caller must free the returned name with FreeWithDefaultORTAllocator.
+OrtStatus *SessionGetInitializerName(OrtSession *s, size_t i, char **name);
+
+// Wraps ort_api->SessionGetInitializer. The returned OrtValue wraps a
+// user-owned, malloc'd copy of the weight buffer.
+OrtStatus *SessionGetInitializer(OrtSession *s, char *name, OrtValue **out);
+
 #ifdef __cplusplus
 }  // extern "C"
 #endif

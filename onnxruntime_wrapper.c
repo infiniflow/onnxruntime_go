@@ -523,3 +523,38 @@ OrtStatus *CreateOrtValue(OrtValue **in, size_t num_values,
   return ort_api->CreateValue((const OrtValue* const*) in, num_values,
     value_type, out);
 }
+
+// --- Shared-initializer support (custom) -----------------------------------
+// These wrap the custom OrtApi slots added on top of the upstream v1.29.0
+// release so that constant model weights can be extracted from one session
+// and injected into others, sharing a single copy of the weight buffer.
+
+// Wraps ort_api->AddInitializer. The given value's underlying buffer must be
+// user-owned (see SessionGetInitializer) and must outlive the session.
+OrtStatus *AddInitializer(OrtSessionOptions *o, char *name, OrtValue *value) {
+  return ort_api->AddInitializer(o, name, value);
+}
+
+// Wraps ort_api->SessionGetInitializerCount.
+OrtStatus *SessionGetInitializerCount(OrtSession *s, size_t *out) {
+  return ort_api->SessionGetInitializerCount(s, out);
+}
+
+// Wraps ort_api->SessionGetInitializerName, using the default allocator. The
+// caller must free the returned name with FreeWithDefaultORTAllocator.
+OrtStatus *SessionGetInitializerName(OrtSession *s, size_t i, char **name) {
+  OrtAllocator *allocator = NULL;
+  OrtStatus *status = NULL;
+  status = ort_api->GetAllocatorWithDefaultOptions(&allocator);
+  if (status) return status;
+  return ort_api->SessionGetInitializerName(s, i, allocator, name);
+}
+
+// Wraps ort_api->SessionGetInitializer. The returned OrtValue wraps a
+// user-owned, malloc'd copy of the weight buffer; the caller owns both the
+// OrtValue (ReleaseOrtValue) and the buffer (free() the pointer from
+// GetTensorMutableData) and must keep them alive for every session the
+// initializer is shared into.
+OrtStatus *SessionGetInitializer(OrtSession *s, char *name, OrtValue **out) {
+  return ort_api->SessionGetInitializer(s, name, out);
+}
