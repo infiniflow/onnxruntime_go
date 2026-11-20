@@ -7558,6 +7558,12 @@ struct OrtApi {
 
   ORT_API2_STATUS(SessionGetInitializer, _In_ const OrtSession* session, _In_z_ const char* name,
                   _Outptr_ OrtValue** out);
+
+  // Device-aware shared initializer: copy onto CUDA device as a user-owned
+  // OrtValue (OwnsBuffer()==false) so AddInitializer shares it zero-copy.
+  ORT_API2_STATUS(SessionGetInitializerOnDevice, _In_ const OrtSession* session,
+                  _In_z_ const char* name, _In_ int device_id,
+                  _Outptr_ OrtValue** out);
 };
 
 /*

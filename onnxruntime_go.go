@@ -2852,3 +2852,33 @@ func GetModelMetadataWithONNXData(data []byte) (*ModelMetadata, error) {
 	defer C.ReleaseOrtSession(s)
 	return getModelMetadataFromCSession(s)
 }
+
+// RegisterExecutionProviderLibrary dynamically loads an execution provider
+// plugin shared library into the process-global OrtEnv. Call after
+// InitializeEnvironment, before creating sessions using the provider.
+func RegisterExecutionProviderLibrary(registrationName, path string) error {
+	if !IsInitialized() {
+		return NotInitializedError
+	}
+	name := C.CString(registrationName)
+	defer C.free(unsafe.Pointer(name))
+	cpath := C.CString(path)
+	defer C.free(unsafe.Pointer(cpath))
+	if status := C.RegisterExecutionProviderLibrary(ortEnv, name, cpath); status != nil {
+		return statusToError(status)
+	}
+	return nil
+}
+
+// UnregisterExecutionProviderLibrary unloads a previously registered EP plugin.
+func UnregisterExecutionProviderLibrary(registrationName string) error {
+	if !IsInitialized() {
+		return NotInitializedError
+	}
+	name := C.CString(registrationName)
+	defer C.free(unsafe.Pointer(name))
+	if status := C.UnregisterExecutionProviderLibrary(ortEnv, name); status != nil {
+		return statusToError(status)
+	}
+	return nil
+}

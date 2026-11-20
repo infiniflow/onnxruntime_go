@@ -115,6 +115,10 @@ OrtStatus *AppendExecutionProviderCUDAV2(OrtSessionOptions *o,
 // Wraps ort_api->CreateCUDAProviderOptions
 OrtStatus *CreateCUDAProviderOptions(OrtCUDAProviderOptionsV2 **o);
 
+// Wraps ort_api->RegisterExecutionProviderLibrary (dynamic EP plugin loading).
+OrtStatus *RegisterExecutionProviderLibrary(OrtEnv *env, const char *registration_name, const char *path);
+OrtStatus *UnregisterExecutionProviderLibrary(OrtEnv *env, const char *registration_name);
+
 // Wraps ort_api->ReleaseCUDAProviderOptions
 void ReleaseCUDAProviderOptions(OrtCUDAProviderOptionsV2 *o);
 
@@ -351,6 +355,10 @@ OrtStatus *SessionGetInitializerName(OrtSession *s, size_t i, char **name);
 // Wraps ort_api->SessionGetInitializer. The returned OrtValue wraps a
 // user-owned, malloc'd copy of the weight buffer.
 OrtStatus *SessionGetInitializer(OrtSession *s, char *name, OrtValue **out);
+
+// Device-aware shared initializer (CUDA-capable lib only). The returned
+// OrtValue holds a user-owned CUDA buffer, shared zero-copy across sessions.
+OrtStatus *SessionGetInitializerOnDevice(OrtSession *s, const char *name, int device_id, OrtValue **out);
 
 #ifdef __cplusplus
 }  // extern "C"

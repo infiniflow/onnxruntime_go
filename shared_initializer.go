@@ -100,6 +100,7 @@ func (s *AdvancedSession) GetInitializer(name string) (*SharedInitializer, error
 // Destroy() once no session references it any more.
 type SharedInitializer struct {
 	ortValue *C.OrtValue
+	ownsCUDA bool // true when extracted via GetInitializerOnDevice (CUDA device buffer)
 }
 
 // GetInternals exposes the underlying OrtValue for use with AddInitializer.
@@ -118,12 +119,18 @@ func (v *SharedInitializer) Destroy() error {
 	// user-owned malloc'd buffer (OwnsBuffer == false), so ORT will not free
 	// the buffer when the OrtValue is released. Recover the buffer pointer and
 	// free it ourselves before releasing the OrtValue.
-	var data unsafe.Pointer
-	if status := C.GetTensorMutableData(v.ortValue, &data); status == nil && data != nil {
-		C.free(data)
-	} else if status != nil {
-		C.ReleaseOrtStatus(status)
+	if !v.ownsCUDA {
+		var data unsafe.Pointer
+		if status := C.GetTensorMutableData(v.ortValue, &data); status == nil && data != nil {
+			C.free(data)
+		} else if status != nil {
+			C.ReleaseOrtStatus(status)
+		}
 	}
+	// ownsCUDA values hold a CUDA device buffer allocated by ORT's device
+	// allocator and are held process-wide by the weight cache; they are never
+	// Destroy'd during normal operation. If forced, ReleaseOrtValue drops the
+	// ORT handle but the device buffer stays with the process (freed at exit).
 	C.ReleaseOrtValue(v.ortValue)
 	v.ortValue = nil
 	return nil

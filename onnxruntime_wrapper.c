@@ -43,6 +43,14 @@ const char *GetVersion() {
   return ORT_VERSION;
 }
 
+OrtStatus *RegisterExecutionProviderLibrary(OrtEnv *env, const char *registration_name, const char *path) {
+  return ort_api->RegisterExecutionProviderLibrary(env, registration_name, path);
+}
+OrtStatus *UnregisterExecutionProviderLibrary(OrtEnv *env, const char *registration_name) {
+  return ort_api->UnregisterExecutionProviderLibrary(env, registration_name);
+}
+
+
 void SetCoreMLProviderFunctionPointer(void *ptr) {
   append_coreml_provider_fn = (AppendCoreMLProviderFn) ptr;
 }
@@ -557,4 +565,13 @@ OrtStatus *SessionGetInitializerName(OrtSession *s, size_t i, char **name) {
 // initializer is shared into.
 OrtStatus *SessionGetInitializer(OrtSession *s, char *name, OrtValue **out) {
   return ort_api->SessionGetInitializer(s, name, out);
+}
+
+// Device-aware shared initializer (vendor patch, CUDA-capable lib only).
+// Returns a user-owned CUDA OrtValue that ORT shares zero-copy via AddInitializer.
+OrtStatus *SessionGetInitializerOnDevice(OrtSession *s, const char *name, int device_id, OrtValue **out) {
+  if (!ort_api->SessionGetInitializerOnDevice)
+    return ort_api->CreateStatus(ORT_NOT_IMPLEMENTED,
+        "SessionGetInitializerOnDevice is not available in this ONNX Runtime build");
+  return ort_api->SessionGetInitializerOnDevice(s, name, device_id, out);
 }
